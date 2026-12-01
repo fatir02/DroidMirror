@@ -10,6 +10,7 @@ public sealed class ClipboardBridge : IDisposable
     private const string RemotePath = "/data/local/tmp/droidmirror-bridge.dex";
     private readonly Process _process;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
     private bool _disposed;
 
     private ClipboardBridge(Process process) => _process = process;
@@ -43,7 +44,9 @@ public sealed class ClipboardBridge : IDisposable
         try
         {
             if (_disposed || _process.HasExited) throw new IOException("Android clipboard bridge disconnected.");
-            await _process.StandardInput.WriteLineAsync(command);
+            await _writeGate.WaitAsync();
+            try { await _process.StandardInput.WriteLineAsync(command); }
+            finally { _writeGate.Release(); }
             var response = await _process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
             return response ?? throw new IOException("Android clipboard bridge disconnected.");
         }
@@ -68,7 +71,15 @@ public sealed class ClipboardBridge : IDisposable
     public async Task TouchAsync(string action, int x, int y)
     {
         if (action is not ("DOWN" or "MOVE" or "UP")) throw new ArgumentException("Invalid touch action.");
-        if (await RequestAsync($"TOUCH {action} {x} {y}") != "OK") throw new IOException("Android touch injection was rejected.");
+        // Touches are ordered by the input pipe. Waiting for an ADB round trip on
+        // every move makes dragging lag badly on Wi-Fi, so this command has no reply.
+        await _writeGate.WaitAsync();
+        try
+        {
+            if (_disposed || _process.HasExited) throw new IOException("Android touch bridge disconnected.");
+            await _process.StandardInput.WriteLineAsync($"TOUCH {action} {x} {y}");
+        }
+        finally { _writeGate.Release(); }
     }
 
     public async Task KeyAsync(string key)

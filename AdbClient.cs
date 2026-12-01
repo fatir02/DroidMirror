@@ -96,7 +96,10 @@ public sealed class AdbClient
 
     public async Task<List<PhoneNotification>> NotificationsAsync(string serial, CancellationToken cancellationToken = default)
     {
-        var output = await RunAsync(cancellationToken, "-s", serial, "shell", "dumpsys", "notification", "--noredact");
+        // Filter on Android before sending dumpsys over ADB. A full dump can exceed
+        // 1 MB and compete with the live video stream on a Wi-Fi connection.
+        var output = await RunAsync(cancellationToken, "-s", serial, "shell", "-T",
+            "dumpsys notification --noredact | sed -n -e '/^  Notification attention state:/q' -e '/NotificationRecord(/p' -e '/android.title=/p' -e '/android.text=/p'");
         var result = new List<PhoneNotification>();
         PhoneNotification? current = null;
         foreach (var raw in output.Split('\n'))

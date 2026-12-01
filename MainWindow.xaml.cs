@@ -296,6 +296,7 @@ public partial class MainWindow : Window
         _pointerTime = DateTime.UtcNow;
         if (_pointerStart is { } point)
         {
+            _clipboardTimer.Stop();
             VideoInput.CaptureMouse();
             _touchDownTask = _clipboardBridge?.TouchAsync("DOWN", (int)point.X, (int)point.Y);
         }
@@ -353,7 +354,12 @@ public partial class MainWindow : Window
             try { await _adb.SwipeAsync(serial, (int)start.Value.X, (int)start.Value.Y, (int)end.Value.X, (int)end.Value.Y, (int)(DateTime.UtcNow - _pointerTime).TotalMilliseconds); }
             catch (Exception fallbackException) { Error(fallbackException); }
         }
-        finally { _touchDownTask = null; _moveTask = null; }
+        finally
+        {
+            _touchDownTask = null;
+            _moveTask = null;
+            if (_clipboardEnabled && _clipboardBridge is not null) _clipboardTimer.Start();
+        }
     }
 
     private async void Key_Click(object sender, RoutedEventArgs e)

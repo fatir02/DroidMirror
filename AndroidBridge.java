@@ -96,12 +96,16 @@ public final class AndroidBridge {
                     else if (line.startsWith("SET ")) { setText(line.substring(4)); output.println("OK"); }
                     else if (line.startsWith("TOUCH ")) {
                         String[] parts = line.split(" ");
-                        output.println(parts.length == 4 && touch(parts[1], Integer.parseInt(parts[2]), Integer.parseInt(parts[3])) ? "OK" : "ERR touch-rejected");
+                        if (parts.length != 4 || !touch(parts[1], Integer.parseInt(parts[2]), Integer.parseInt(parts[3])))
+                            System.err.println("Touch injection was rejected");
                     }
                     else if (line.startsWith("KEY ")) output.println(key(Integer.parseInt(line.substring(4))) ? "OK" : "ERR key-rejected");
                     else if (line.equals("QUIT")) break;
                     else output.println("ERR unknown-command");
-                } catch (Exception exception) { output.println("ERR bridge-command-failed"); }
+                } catch (Exception exception) {
+                    if (line.startsWith("TOUCH ")) System.err.println("Touch injection failed: " + exception);
+                    else output.println("ERR bridge-command-failed");
+                }
             }
         } catch (Exception exception) { output.println("ERR bridge-start-failed"); }
     }
