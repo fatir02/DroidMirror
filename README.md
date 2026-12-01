@@ -1,5 +1,32 @@
 # DroidMirror for Windows
 
+DroidMirror adalah aplikasi Windows berbasis C#/.NET dan WPF untuk menampilkan serta mengendalikan layar Android. Proyek ini memakai ADB dan LibVLCSharp, tanpa Rust atau scrcpy.
+
+## Mulai cepat
+
+1. Siapkan Windows x64, .NET 9 Desktop Runtime, dan Android SDK Platform Tools (`adb.exe`). Untuk menjalankan dari source, instal .NET 9 SDK.
+2. Aktifkan **USB debugging** di HP, sambungkan dengan kabel data, lalu setujui izin debugging yang muncul di HP.
+3. Jalankan aplikasi, pilih HP di daftar kiri, dan klik **Start Mirror**. Jika perangkat tidak muncul, cek `adb devices`; status `unauthorized` berarti izin di HP belum disetujui.
+
+Untuk membangun dan menjalankan dari source:
+
+```powershell
+git clone https://github.com/fatir02/DroidMirror.git
+cd DroidMirror
+dotnet restore
+dotnet run -c Release
+```
+
+**Wi-Fi:** Pada Android 11+, gunakan **Connect Wi-Fi Device → Pair** dengan alamat, port pairing, dan kode dari menu *Wireless debugging* di HP. Sesudah pairing, gunakan **Connect** dengan alamat dan port koneksi perangkat. Kedua port itu dapat berbeda. Jika HP sudah tersambung melalui USB, **Switch to Wi-Fi** memakai `adb tcpip 5555`.
+
+**Kontrol dan transfer:** Klik atau geser tampilan untuk tap atau swipe. Tarik file ke area video atau gunakan **Send files** untuk menyalinnya ke `Download/DroidMirror` di HP. **Clipboard On** menyinkronkan teks clipboard kedua perangkat. Panel kanan menampilkan notifikasi Android.
+
+**Status saat ini:** Delay video dan respons sentuhan yang dilaporkan pengguna belum sepenuhnya terselesaikan. Drag and drop menyalin file ke folder Downloads di HP, bukan langsung ke aplikasi Android yang sedang dibuka. Audio dan pengetikan keyboard langsung belum tersedia.
+
+---
+
+## English documentation
+
 A native C#/.NET WPF app for mirroring an Android phone inside a Windows window. It does not use Rust or scrcpy. ADB supplies the screen's H.264 stream and phone input; LibVLCSharp decodes the stream in the app.
 
 ## Requirements
